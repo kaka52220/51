@@ -1,0 +1,44 @@
+C51 COMPILER V9.60.0.0   LED                                                               01/15/2026 11:18:57 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE LED
+OBJECT MODULE PLACED IN .\Objects\Led.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE Drive\Led.c OMF2 OPTIMIZE(8,SPEED) BROWSE INCDIR(.\User;.\Drive) DEBUG 
+                    -PRINT(.\Listings\Led.lst) TABS(2) OBJECT(.\Objects\Led.obj)
+
+line level    source
+
+   1          #include <STC15F2K60S2.H>
+   2          #include "Def.h"
+   3          #include "hc573.h"
+   4          //-------流水灯(内置函数库实现----------//
+   5          // _crol_ 左移 
+   6          // _cror_ 右移
+   7          //函数后接延时函数实现流水灯
+   8          #include <intrins.h>
+   9          void RunningLed(void)
+  10          {
+  11   1          static uchar temp = 0xfe;
+  12   1          temp = _crol_(temp,1);
+  13   1          hc573(4);
+  14   1          P0 = temp;
+  15   1          hc573(0); 
+  16   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     26    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      1    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+   EDATA SIZE       =   ----    ----
+   HDATA SIZE       =   ----    ----
+   XDATA CONST SIZE =   ----    ----
+   FAR CONST SIZE   =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

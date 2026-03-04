@@ -1,0 +1,112 @@
+C51 COMPILER V9.60.0.0   MAIN                                                              02/05/2026 22:02:54 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE Main\main.c OPTIMIZE(8,SPEED) BROWSE INCDIR(.\Drive;.\Main) DEBUG OBJEC
+                    -TEXTEND PRINT(.\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <STC15F2K60S2.H>
+   2          #include <stdio.h>
+   3          #include "seg.h"
+   4          #include "AT24C02.h"
+   5          // 数据乱动,跟预设的不一样时可能是  数据类型错误
+   6          void Seg_Proc(void);
+   7          
+   8          void T1_Init(void)                    // 1毫秒@12.000MHz
+   9          {
+  10   1        AUXR &= 0xBF;                       // 定时器时钟12T模式
+  11   1        TMOD &= 0x0F;                       // 设置定时器模式
+  12   1        TL1 = 0x18;                         // 设置定时初值（24）
+  13   1        TH1 = 0xFC;                         // 设置定时初值（252）
+  14   1        TF1 = 0;                            // 清除TF1标志
+  15   1        TR1 = 1;                            // 定时器1开始计时
+  16   1        ET1 = 1;                            // 允许T1中断
+  17   1        EA  = 1;                            // 允许系统中断
+  18   1      }
+  19          
+  20                 unsigned int  uiTms;           // 毫秒值
+  21                 unsigned int  uiSec;           // 秒值
+  22          unsigned int  uiSeg_Dly;      // 显示刷新延时
+  23          unsigned char ucSeg_Dly;      // 显示移位延时
+  24          unsigned char ucKey_Dly;      // 按键刷新延时 
+  25          unsigned int  uiData_Dly;     // 数据采集延时
+  26          void T1_Proc(void) interrupt 3
+  27          {
+  28   1        if (++uiTms == 1000)                // 1s时间到
+  29   1        {
+  30   2          uiTms = 0;
+  31   2          uiSec++;
+  32   2        }
+  33   1        uiSeg_Dly++;
+  34   1        ucSeg_Dly++;
+  35   1        ucKey_Dly++;
+  36   1        uiData_Dly++;
+  37   1      }
+  38          void Delay6ms(void) //@12.000MHz
+  39          {
+  40   1        unsigned char data i, j;
+  41   1      
+  42   1        i = 71;
+  43   1        j = 6;
+  44   1        do
+  45   1        {
+  46   2          while (--j);
+  47   2        } while (--i);
+  48   1      }
+  49          
+  50          
+  51          
+  52          unsigned char AD;
+  53          unsigned int b=123;
+  54          int main(void)
+C51 COMPILER V9.60.0.0   MAIN                                                              02/05/2026 22:02:54 PAGE 2   
+
+  55          {
+  56   1        T1_Init();
+  57   1      //  EEPROM_W(1,123);
+  58   1      //  Delay6ms();
+  59   1      //  Word = EEPROM_R(1);
+  60   1        //
+  61   1        while(1)
+  62   1        {
+  63   2          AD = PCF_AD(3);
+  64   2          Seg_Proc();
+  65   2        }
+  66   1      }
+  67          
+  68          unsigned char Seg_Char[12];     // 显示字符
+  69          unsigned char Seg_Code[8];        // 显示代码 
+  70          unsigned char ucSeg_Pos;
+  71          void Seg_Proc(void)
+  72          {
+  73   1        if(uiSeg_Dly > 300)
+  74   1          {
+  75   2          uiSeg_Dly = 0;
+  76   2          //state =++state&7;
+  77   2          sprintf(Seg_Char,"%u",(unsigned int)AD);
+  78   2          Seg_Tran(Seg_Char,Seg_Code);
+  79   2          }
+  80   1        if(ucSeg_Dly >= 2)
+  81   1        {
+  82   2          ucSeg_Dly = 0;
+  83   2          Seg_Disp(Seg_Code[ucSeg_Pos], ucSeg_Pos);
+  84   2          ucSeg_Pos = ++ucSeg_Pos & 7;    // 数码管循环显示
+  85   2        }
+  86   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    207    ----
+   CONSTANT SIZE    =      3    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     34    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

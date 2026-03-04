@@ -1,0 +1,11 @@
+".\Objects\main.obj",
+".\Objects\STARTUP.obj",
+".\Objects\Key.obj",
+".\Objects\Led.obj",
+".\Objects\DS18B20.obj",
+".\Objects\Seg.obj",
+".\Objects\hc573.obj",
+".\Objects\PCF8591.obj" 
+TO ".\Objects\MyTemplate" 
+
+PRINT(".\Listings\MyTemplate.map")

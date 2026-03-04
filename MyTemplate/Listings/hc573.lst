@@ -1,0 +1,41 @@
+C51 COMPILER V9.60.0.0   HC573                                                             01/15/2026 11:18:58 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE HC573
+OBJECT MODULE PLACED IN .\Objects\hc573.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE Drive\hc573.c OMF2 OPTIMIZE(8,SPEED) BROWSE INCDIR(.\User;.\Drive) DEBU
+                    -G PRINT(.\Listings\hc573.lst) TABS(2) OBJECT(.\Objects\hc573.obj)
+
+line level    source
+
+   1          #include <STC15F2K60S2.H>
+   2          
+   3          void hc573(unsigned char channel)
+   4          {
+   5   1        switch(channel)
+   6   1        {
+   7   2          case 4: P2 = (P2 & 0x1f) | 0x80; break; //LED
+   8   2          case 5: P2 = (P2 & 0x1f) | 0xa0; break; //蜂鸣器
+   9   2          case 6: P2 = (P2 & 0x1f) | 0xc0; break; //数码管位选
+  10   2          case 7: P2 = (P2 & 0x1f) | 0xe0; break; //数码管段选
+  11   2          case 0: P2 = (P2 & 0x1f) | 0x00; break;
+  12   2        }
+  13   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     57    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+   EDATA SIZE       =   ----    ----
+   HDATA SIZE       =   ----    ----
+   XDATA CONST SIZE =   ----    ----
+   FAR CONST SIZE   =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,414 @@
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\Driver) DEBUG OBJECTEXTEND PR
+                    -INT(.\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          /***************************************************************************************
+   2          * Copyright (C) 2025 Ã×´×µç×Ó¹¤×÷ÊÒ
+   3          *
+   4          * °æ±¾         £ºV4T
+   5          * ×÷Õß         £ºÃ×´×µç×Ó¹¤×÷ÊÒ
+   6          * ÃèÊö         £º¸Ã°æ±¾ÎªV2°æ±¾µÄ¸Ä½ø°æ£¬Õë¶Ô4TÆ½Ì¨×öÁË×¨ÏîÓÅ»¯£¬ÐÞ¸´ÁË´ËÇ°°æ±¾µÄÈô¸ÉBug
+   7          *
+   8          * °æÈ¨¹éÃ×´×µç×Ó¹¤×÷ÊÒËùÓÐ£¬²¢±£ÁôËùÓÐÈ¨Á¦¡£
+   9          * Î´¾­Ã÷È·ÊéÃæÐí¿É£¬ÈÎºÎ¸öÈË»ò»ú¹¹²»µÃÉÃ×ÔÓÃÓÚÉÌÒµÓÃÍ¾¡£
+  10          ***********************************************************************************************/
+  11          
+  12          /* Í·ÎÄ¼þÉùÃ÷Çø */
+  13          #include <STC15F2K60S2.H>//µ¥Æ111111111111111111¬»ú¼Ä´æÆ÷×¨ÓÃÍ·ÎÄ¼þ
+  14          #include <Init.h>//³õÊ¼»¯µ×²ãÇý¶¯×¨ÓÃÍ·ÎÄ¼þ
+  15          #include <Led.h>//Ledµ×²ãÇý¶¯×¨ÓÃÍ·ÎÄ¼þ
+  16          #include <Key.h>//°´¼üµ×²ãÇý¶¯×¨ÓÃÍ·ÎÄ¼þ
+  17          #include <Seg.h>//ÊýÂë¹Üµ×²ãÇý¶¯×¨ÓÃÍ·ÎÄ¼þ
+  18          #include <Uart.h>//´®¿Úµ×²ãÇý¶¯×¨ÓÃÍ·ÎÄ¼þ
+  19          #include <string.h>
+  20          #include <LCD1602.h>
+  21          #include <ds18b20.h>
+  22          /* ±äÁ¿ÉùÃ÷Çø */
+  23          unsigned char Key_Val,Key_Down,Key_Old,Key_Up;//°´¼ü×¨ÓÃ±äÁ¿
+  24          unsigned char Key_Slow_Down;//°´¼ü¼õËÙ×¨ÓÃ±äÁ¿
+  25          unsigned char Seg_Buf[8] = {10,10,10,10,10,10,10,10};//ÊýÂë¹ÜÏÔÊ¾Êý¾Ý´æ·ÅÊý×é
+  26          unsigned char Seg_Pos;//ÊýÂë¹ÜÉ¨Ãè×¨ÓÃ±äÁ¿
+  27          idata unsigned int Seg_Slow_Down;//ÊýÂë¹Ü¼õËÙ×¨ÓÃ±äÁ¿
+  28          idata unsigned char ucLed[8] = {0,0,0,0,0,0,0,0};//LedÏÔÊ¾Êý¾Ý´æ·ÅÊý×é
+  29          idata unsigned char Uart_Recv[10];//´®¿Ú½ÓÊÕÊý¾Ý´¢´æÊý×é Ä¬ÈÏ10¸ö×Ö½Ú Èô½ÓÊÕÊý¾Ý½Ï³¤ ¿É¸ü¸Ä×î´ó×Ö½ÚÊý
+  30          idata unsigned char Uart_Recv_Index;//´®¿Ú½ÓÊÕÊý×éÖ¸Õë
+  31          unsigned int temp;
+  32          /* ´®¿ÚÊý¾Ý */
+  33          idata unsigned char Uart_Recv_Tick;     // ´®¿Ú½ÓÊÕÊ±¼ä±êÖ¾
+  34          idata unsigned char Uart_Rx_Flag;
+  35          /* ¼üÅÌ´¦Àíº¯Êý */
+  36          void Key_Proc()
+  37          {
+  38   1          if(Key_Slow_Down<10) return;
+  39   1          Key_Slow_Down = 0;//¼üÅÌ¼õËÙ³ÌÐò
+  40   1      
+  41   1          Key_Val = Key_Read();//ÊµÊ±¶ÁÈ¡¼üÂëÖµ
+  42   1          Key_Down = Key_Val & (Key_Old ^ Key_Val);//²¶×½°´¼üÏÂ½µÑØ
+  43   1          Key_Up = ~Key_Val & (Key_Old ^ Key_Val);//²¶×½°´¼üÉÏ½µÑØ
+  44   1          Key_Old = Key_Val;//¸¨ÖúÉ¨Ãè±äÁ¿
+  45   1      
+  46   1      }
+  47          
+  48          
+  49          
+  50          /* ÆäËûÏÔÊ¾º¯Êý */
+  51          void Led_Proc()
+  52          {
+  53   1      
+  54   1      }
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 2   
+
+  55          
+  56          /* ´®¿Ú´¦Àíº¯Êý */
+  57          void Uart_Proc()
+  58          {
+  59   1          if (Uart_Recv_Index == 0) return; // ÎÞÊý¾Ý£¬Ö±½Ó·µ»Ø
+  60   1          if (Uart_Recv_Tick >= 10)
+  61   1          { // Èô½ÓÊÕ³¬Ê±£¬¶ÔÊý¾Ý¶ÁÈ¡£¬Çå¿Õ»º´æÇø
+  62   2              Uart_Rx_Flag = 0;
+  63   2              Uart_Recv_Tick = 0;
+  64   2      
+  65   2              memset(Uart_Recv, 0, Uart_Recv_Index); // Çå¿Õ½ÓÊÕÊý¾Ý
+  66   2              Uart_Recv_Index = 0;
+  67   2          }
+  68   1      }
+  69          
+  70          /* ¶¨Ê±Æ÷0ÖÐ¶Ï³õÊ¼»¯º¯Êý */
+  71          void Timer0Init(void)   //1ºÁÃë@12.000MHz
+  72          {
+  73   1          AUXR &= 0x7F;   //¶¨Ê±Æ÷Ê±ÖÓ12TÄ£Ê½
+  74   1          TMOD &= 0xF0;   //ÉèÖÃ¶¨Ê±Æ÷Ä£Ê½
+  75   1          TL0 = 0x18;   //ÉèÖÃ¶¨Ê±³õÊ¼Öµ
+  76   1          TH0 = 0xFC;   //ÉèÖÃ¶¨Ê±³õÊ¼Öµ
+  77   1          TF0 = 0;    //Çå³ýTF0±êÖ¾
+  78   1          TR0 = 1;    //¶¨Ê±Æ÷0¿ªÊ¼¼ÆÊ±
+  79   1          ET0 = 1;    //¶¨Ê±Æ÷ÖÐ¶Ï0´ò¿ª
+  80   1          EA = 1;     //×ÜÖÐ¶Ï´ò¿ª
+  81   1      }
+  82          
+  83          
+  84          
+  85          /* ´®¿Ú1ÖÐ¶Ï·þÎñº¯Êý */
+  86          void Uart1Server() interrupt 4
+  87          {
+  88   1          if(RI == 1) //´®¿Ú½ÓÊÕÊý¾Ý
+  89   1          {
+  90   2              Uart_Rx_Flag = 1;
+  91   2              Uart_Recv_Tick = 0;
+  92   2              Uart_Recv[Uart_Recv_Index] = SBUF;
+  93   2              Uart_Recv_Index++;
+  94   2              RI = 0;
+  95   2              if(Uart_Recv_Index>10)
+  96   2              {
+  97   3                  Uart_Recv_Index = 0;
+  98   3                  memset(Uart_Recv,0,10);
+  99   3              }
+ 100   2          }
+ 101   1      }
+ 102          
+ 103          /* Main */
+ 104          //void main()
+ 105          //{
+ 106          ////    System_Init();
+ 107          ////    Uart_Init();
+ 108          ////    Timer0Init();
+ 109          //    P2 = 0x0F;
+ 110          //    while (1)
+ 111          //    {
+ 112          ////        Key_Proc();
+ 113          ////        Seg_Proc();
+ 114          ////        Led_Proc();
+ 115          ////        Uart_Proc();
+ 116          //    }
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 3   
+
+ 117          //}
+ 118          //#include <stc15.h>
+ 119          //#include <intrins.h>
+ 120          ///*
+ 121          //num´Ó4µ½7,·Ö±ð¶ÔÓ¦
+ 122          //4£ºLEDµÆ
+ 123          //5£º·äÃùÆ÷¡¢¼ÌµçÆ÷¡¢µç»ú
+ 124          //6£ºÊýÂë¹Ü¶ÎÑ¡
+ 125          //7£ºÊýÂë¹ÜÎ»Ñ¡
+ 126          //*/
+ 127          //void selectHC573(unsigned char num)  
+ 128          //{
+ 129          //  switch(num)
+ 130          //  {
+ 131          //    case 4:
+ 132          //      P2=(P2 & 0x1f) | 0x80;
+ 133          //      break;
+ 134          //    case 5:
+ 135          //      P2=(P2 & 0x1f) | 0xa0;
+ 136          //      break;
+ 137          //    case 6:
+ 138          //      P2=(P2 & 0x1f) | 0xc0;
+ 139          //      break;
+ 140          //    case 7:
+ 141          //      P2=(P2 & 0x1f) | 0xe0;
+ 142          //      break;
+ 143          //    case 0:
+ 144          //      P2=(P2 & 0x1f) | 0x00;
+ 145          //      break;
+ 146          //  }
+ 147          //}
+ 148          //void system_Init()  // ÒòÎªµ¥Æ¬»úÉÏµçÊ±IO¿Ú×´Ì¬²»ÎÈ¶¨£¬¿ÉÄÜ»áµ¼ÖÂ·äÃùÆ÷Ãù½Ð£¨ºÜ³³£©
+ 149          //{
+ 150          //  selectHC573(5);
+ 151          //  P0=0x00;
+ 152          //}
+ 153          //void L1()
+ 154          //{
+ 155          //    selectHC573(4);
+ 156          //    P0=0xfe;
+ 157          //}
+ 158          //void main(){
+ 159          //  system_Init();
+ 160          //    L1();
+ 161          //  while(1)
+ 162          //  {
+ 163          //  }
+ 164          //}
+ 165          unsigned char seg_dula[] = {0xc0,0xf9,0xa4,0xb0,0x99,0x92,0x82,0xf8,0x80,0x90,0x88,0x83,0xC6,0xA1,0x86,0x8
+             -E};
+ 166          unsigned char seg_wela[] = {0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80};
+ 167          
+ 168          void Seg_Disp(unsigned char wela,dula,point)
+ 169          {
+ 170   1        unsigned char temp;
+ 171   1        
+ 172   1        P0 = 0xff;// ·À¸ÉÈÅ
+ 173   1        
+ 174   1        // µÚÒ»´Î²Ù×÷P2Ëø´æÆ÷ - ´ò¿ª¶ÎÑ¡Ëø´æÆ÷
+ 175   1        temp = P2 & 0x1f;    // ±£ÁôP2µÄµÍ5Î»
+ 176   1        temp = temp | 0xe0;  // Óë0xe0½øÐÐ»ò²Ù×÷
+ 177   1        P2 = temp;           // Ð´ÈëP2
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 4   
+
+ 178   1        temp = P2 & 0x1f;    // ±£ÁôP2µÄµÍ5Î»
+ 179   1        P2 = temp;           // Ð´ÈëP2£¬¹Ø±ÕËø´æÆ÷
+ 180   1      
+ 181   1        
+ 182   1        
+ 183   1        P0 = seg_wela[wela];
+ 184   1        
+ 185   1        // µÚ¶þ´Î²Ù×÷P2Ëø´æÆ÷ - ´ò¿ªÎ»Ñ¡Ëø´æÆ÷
+ 186   1        temp = P2 & 0x1f;    // ±£ÁôP2µÄµÍ5Î»
+ 187   1        temp = temp | 0xc0;  // Óë0xc0½øÐÐ»ò²Ù×÷
+ 188   1        P2 = temp;           // Ð´ÈëP2
+ 189   1        temp = P2 & 0x1f;    // ±£ÁôP2µÄµÍ5Î»
+ 190   1        P2 = temp;           // Ð´ÈëP2£¬¹Ø±ÕËø´æÆ÷
+ 191   1        
+ 192   1        P0 = seg_dula[dula];
+ 193   1        if(point) P0 &= 0x7f;
+ 194   1        
+ 195   1        // µÚÈý´Î²Ù×÷P2Ëø´æÆ÷ - ÔÙ´Î´ò¿ª¶ÎÑ¡Ëø´æÆ÷
+ 196   1        temp = P2 & 0x1f;    // ±£ÁôP2µÄµÍ5Î»
+ 197   1        temp = temp | 0xe0;  // Óë0xe0½øÐÐ»ò²Ù×÷
+ 198   1        P2 = temp;           // Ð´ÈëP2
+ 199   1        temp = P2 & 0x1f;    // ±£ÁôP2µÄµÍ5Î»
+ 200   1        P2 = temp;           // Ð´ÈëP2£¬¹Ø±ÕËø´æÆ÷
+ 201   1      }
+ 202          /* ÐÅÏ¢´¦Àíº¯Êý */
+ 203          void Seg_Proc()
+ 204          {
+ 205   1          if(Seg_Slow_Down<500) return;
+ 206   1          Seg_Slow_Down = 0;//ÊýÂë¹Ü¼õËÙ³ÌÐò
+ 207   1      
+ 208   1      }
+ 209          void delay_s(unsigned char t)
+ 210          {
+ 211   1        while(t--);
+ 212   1      }
+ 213          void hc573(unsigned char Location)
+ 214          {
+ 215   1          switch (Location)
+ 216   1          {
+ 217   2          case 0: P2 = (P2 & 0x1f) | 0x00;break; //¹Ø±Õ
+ 218   2          case 6: P2 = (P2 & 0x1f) | 0xc0;break; //Î»Ñ¡
+ 219   2          case 7: P2 = (P2 & 0x1f) | 0xe0;break; //¶ÎÑ¡
+ 220   2          }
+ 221   1      }
+ 222          void Nixie(unsigned char place,DuanMa,point)
+ 223          {
+ 224   1        hc573(0);
+ 225   1        P0 = 0x01 << (place -1);
+ 226   1        hc573(6);
+ 227   1        hc573(0);
+ 228   1        
+ 229   1        P0 = seg_dula[DuanMa];
+ 230   1        if(point) P0 = P0 &0x7f;
+ 231   1        hc573(7);
+ 232   1        delay_s(500); 
+ 233   1        P0 = 0xff;
+ 234   1        hc573(0);
+ 235   1      }
+ 236          sbit K1 = P4^4;
+ 237          sbit K2 = P4^2;
+ 238          sbit K3 = P3^3;
+ 239          sbit K4 = P3^2;
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 5   
+
+ 240          unsigned char model=0,flag_S4=0,cs=5;
+ 241          void display()
+ 242          {
+ 243   1        unsigned char i;
+ 244   1        Nixie(2,flag_S4,0);Nixie(3,model,0);  Nixie(4,cs,0);
+ 245   1        if(flag_S4==0)
+ 246   1        { 
+ 247   2        for(i=0;i<8;i++)
+ 248   2          {
+ 249   3          Nixie(i,Seg_Buf[i],0);
+ 250   3          }
+ 251   2        }
+ 252   1      }
+ 253            
+ 254          unsigned char Key_Scan()
+ 255          {
+ 256   1        K1=0;K2=K3=K4=1;
+ 257   1        if(K3==0||K4==0)
+ 258   1        {
+ 259   2          delay_s(100);
+ 260   2          if(K3==0)//S4°´ÏÂ
+ 261   2          {
+ 262   3            flag_S4=(flag_S4+1)%3; 
+ 263   3            while(K3 == 0) 
+ 264   3            {
+ 265   4              
+ 266   4            //  display();
+ 267   4              
+ 268   4          //    Nixie(4,flag_S4,0);lik9op0-=[;',/.
+ 269   4            }
+ 270   3            return;
+*** WARNING C173 IN LINE 270 OF main.c: missing return-expression
+ 271   3          }
+ 272   2          if(K4==0)//S5°´ÏÂ
+ 273   2          {
+ 274   3            model = (model+1)%2;; 
+ 275   3            while(K4 == 0) 
+ 276   3            {
+ 277   4            //  display();
+ 278   4      //        Nixie(5,model,0);
+ 279   4            }
+ 280   3            return;
+*** WARNING C173 IN LINE 280 OF main.c: missing return-expression
+ 281   3          }
+ 282   2        }
+ 283   1        K2=0;K1=K3=K4=1;
+ 284   1        if(K3==0||K4==0)
+ 285   1        {
+ 286   2          delay_s(100);
+ 287   2          if(K3==0&&flag_S4==1)//S8°´ÏÂ
+ 288   2          {
+ 289   3            cs--;
+ 290   3            while(K3 == 0) 
+ 291   3            {
+ 292   4      //      Nixie(8,cs,0);
+ 293   4              //display();
+ 294   4            }
+ 295   3            return;
+*** WARNING C173 IN LINE 295 OF main.c: missing return-expression
+ 296   3          }
+ 297   2          if(K4==0&&flag_S4==1)//S9°´ÏÂ
+ 298   2          {
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 6   
+
+ 299   3            cs++;
+ 300   3            while(K4 == 0) 
+ 301   3            {
+ 302   4      //        Nixie(8,cs,0);
+ 303   4            //  display();
+ 304   4            }
+ 305   3            return;
+*** WARNING C173 IN LINE 305 OF main.c: missing return-expression
+ 306   3          }
+ 307   2        }
+ 308   1      }
+*** WARNING C173 IN LINE 308 OF main.c: missing return-expression
+ 309          
+ 310          void update_seg_buf()
+ 311          {
+ 312   1          // ÎÂ¶ÈÏÔÊ¾¸ñÊ½£ºC ±êÖ¾ Ä£Ê½ cs ÎÂ¶ÈÖµ
+ 313   1          // ÀýÈç£ºC 1 0 5 23.45
+ 314   1          Seg_Buf[0] = 12;  // 'C'
+ 315   1          Seg_Buf[1] = flag_S4;
+ 316   1          Seg_Buf[2] = model;
+ 317   1          Seg_Buf[3] = cs;
+ 318   1          
+ 319   1          // ÎÂ¶ÈÖµ£¬¼ÙÉètempÊÇÕûÊý£¬Èç2345±íÊ¾23.45¶È
+ 320   1          Seg_Buf[4] = (temp / 1000) % 10;           // Ê®Î»
+ 321   1          Seg_Buf[5] = ((temp % 1000) / 100) + 20;   // ¸öÎ»£¬´øÐ¡Êýµã
+ 322   1          Seg_Buf[6] = (temp % 100) / 10;            // Ð¡ÊýµÚÒ»Î»
+ 323   1          Seg_Buf[7] = temp % 10;                    // Ð¡ÊýµÚ¶þÎ»
+ 324   1      }
+ 325          
+ 326          /* ¶¨Ê±Æ÷0ÖÐ¶Ï·þÎñº¯Êý */
+ 327          void Timer0Server() interrupt 1
+ 328          {  
+ 329   1          Key_Slow_Down ++;
+ 330   1          Seg_Slow_Down ++;
+ 331   1      
+ 332   1          if(++Seg_Pos == 8) Seg_Pos = 0;//ÊýÂë¹ÜÏÔÊ¾×¨ÓÃ
+ 333   1           // ÊýÂë¹ÜÏÔÊ¾´¦Àí
+ 334   1          if (Seg_Buf[Seg_Pos] > 20)
+ 335   1              Seg_Disp(Seg_Pos, Seg_Buf[Seg_Pos] - ',', 1); // ´øÐ¡Êýµã
+ 336   1          else
+ 337   1              Seg_Disp(Seg_Pos, Seg_Buf[Seg_Pos], 0); // ÎÞÐ¡Êýµã
+ 338   1          
+ 339   1          Led_Disp(ucLed); 
+ 340   1          
+ 341   1          if(Uart_Rx_Flag == 1)
+ 342   1              Uart_Recv_Tick ++;
+ 343   1      }
+ 344          void main(void)
+ 345          {
+ 346   1        unsigned int read_delay = 0;
+ 347   1        unsigned int temp;
+ 348   1        System_Init();  
+ 349   1        // Timer0Init(); 
+ 350   1        temp=Read_Temp();
+ 351   1        Delay_OneWire(150000);
+ 352   1        Delay_OneWire(600000);
+ 353   1        while(1){
+ 354   2         read_delay = 0;
+ 355   2         temp= Read_Temp();
+ 356   2      //  Nixie(4,flag_S4,0);Nixie(5,model,0);  Nixie(8,cs,0);  Nixie(8,cs,0);
+ 357   2      
+ 358   2        //  Key_Scan();
+C51 COMPILER V9.60.0.0   MAIN                                                              01/12/2026 15:11:04 PAGE 7   
+
+ 359   2          
+ 360   2              if(++read_delay > 30000) {
+ 361   3                  read_delay = 0;
+ 362   3                  temp = Read_Temp();
+ 363   3              }
+ 364   2              display();
+ 365   2              // 2. ´¦Àí°´¼ü
+ 366   2              Key_Scan();
+ 367   2              
+ 368   2              // 3. ¸üÐÂÏÔÊ¾»º³åÇø
+ 369   2              update_seg_buf();
+ 370   2        }
+ 371   1      }
+*** WARNING C290 IN LINE 308 OF main.c: missing return value
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    901    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     43       4
+   IDATA SIZE       =     23    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  6 WARNING(S),  0 ERROR(S)

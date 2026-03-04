@@ -1,0 +1,258 @@
+C51 COMPILER V9.60.0.0   LCD1602                                                           01/13/2026 12:38:53 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE LCD1602
+OBJECT MODULE PLACED IN .\Objects\LCD1602.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE Drive\LCD1602.c OMF2 OPTIMIZE(8,SPEED) BROWSE INCDIR(.\User;.\Drive) DE
+                    -BUG PRINT(.\Listings\LCD1602.lst) TABS(2) OBJECT(.\Objects\LCD1602.obj)
+
+line level    source
+
+   1          
+   2          //#include <STC15F2K60S2.H>
+   3          
+   4          ////引脚配置：
+   5          //#define LCD_RS P20
+   6          //#define LCD_RW P21
+   7          //#define LCD_EN P12
+   8          //#define LCD_DataPort P0
+   9          
+  10          ////函数定义：
+  11          ///**
+  12          //  * @brief  LCD1602延时函数，12MHz调用可延时1ms
+  13          //  * @param  无
+  14          //  * @retval 无
+  15          //  */
+  16          //void LCD_Delay()
+  17          //{
+  18          //  unsigned char i, j;
+  19          
+  20          //  i = 2;
+  21          //  j = 239;
+  22          //  do
+  23          //  {
+  24          //    while (--j);
+  25          //  } while (--i);
+  26          //}
+  27          
+  28          ///**
+  29          //  * @brief  LCD1602写命令
+  30          //  * @param  Command 要写入的命令
+  31          //  * @retval 无
+  32          //  */
+  33          //void LCD_WriteCommand(unsigned char Command)
+  34          //{
+  35          //  LCD_RS=0;
+  36          //  LCD_RW=0;
+  37          //  LCD_DataPort=Command;
+  38          //  LCD_EN=1;
+  39          //  LCD_Delay();
+  40          //  LCD_EN=0;
+  41          //  LCD_Delay();
+  42          //}
+  43          
+  44          ///**
+  45          //  * @brief  LCD1602写数据
+  46          //  * @param  Data 要写入的数据
+  47          //  * @retval 无
+  48          //  */
+  49          //void LCD_WriteData(unsigned char Data)
+  50          //{
+  51          //  LCD_RS=1;
+  52          //  LCD_RW=0;
+  53          //  LCD_DataPort=Data;
+  54          //  LCD_EN=1;
+C51 COMPILER V9.60.0.0   LCD1602                                                           01/13/2026 12:38:53 PAGE 2   
+
+  55          //  LCD_Delay();
+  56          //  LCD_EN=0;
+  57          //  LCD_Delay();
+  58          //}
+  59          
+  60          ///**
+  61          //  * @brief  LCD1602设置光标位置
+  62          //  * @param  Line 行位置，范围：1~2
+  63          //  * @param  Column 列位置，范围：1~16
+  64          //  * @retval 无
+  65          //  */
+  66          //void LCD_SetCursor(unsigned char Line,unsigned char Column)
+  67          //{
+  68          //  if(Line==1)
+  69          //  {
+  70          //    LCD_WriteCommand(0x80|(Column-1));
+  71          //  }
+  72          //  else if(Line==2)
+  73          //  {
+  74          //    LCD_WriteCommand(0x80|(Column-1+0x40));
+  75          //  }
+  76          //}
+  77          
+  78          ///**
+  79          //  * @brief  LCD1602初始化函数
+  80          //  * @param  无
+  81          //  * @retval 无
+  82          //  */
+  83          //void LCD_Init()
+  84          //{
+  85          //  LCD_WriteCommand(0x38);//八位数据接口，两行显示，5*7点阵
+  86          //  LCD_WriteCommand(0x0c);//显示开，光标关，闪烁关
+  87          //  LCD_WriteCommand(0x06);//数据读写操作后，光标自动加一，画面不动
+  88          //  LCD_WriteCommand(0x01);//光标复位，清屏
+  89          //}
+  90          
+  91          ///**
+  92          //  * @brief  在LCD1602指定位置上显示一个字符
+  93          //  * @param  Line 行位置，范围：1~2
+  94          //  * @param  Column 列位置，范围：1~16
+  95          //  * @param  Char 要显示的字符
+  96          //  * @retval 无
+  97          //  */
+  98          //void LCD_ShowChar(unsigned char Line,unsigned char Column,char Char)
+  99          //{
+ 100          //  LCD_SetCursor(Line,Column);
+ 101          //  LCD_WriteData(Char);
+ 102          //}
+ 103          
+ 104          ///**
+ 105          //  * @brief  在LCD1602指定位置开始显示所给字符串
+ 106          //  * @param  Line 起始行位置，范围：1~2
+ 107          //  * @param  Column 起始列位置，范围：1~16
+ 108          //  * @param  String 要显示的字符串
+ 109          //  * @retval 无
+ 110          //  */
+ 111          //void LCD_ShowString(unsigned char Line,unsigned char Column,char *String)
+ 112          //{
+ 113          //  unsigned char i;
+ 114          //  LCD_SetCursor(Line,Column);
+ 115          //  for(i=0;String[i]!='\0';i++)
+ 116          //  {
+C51 COMPILER V9.60.0.0   LCD1602                                                           01/13/2026 12:38:53 PAGE 3   
+
+ 117          //    LCD_WriteData(String[i]);
+ 118          //  }
+ 119          //}
+ 120          
+ 121          ///**
+ 122          //  * @brief  返回值=X的Y次方
+ 123          //  */
+ 124          //int LCD_Pow(int X,int Y)
+ 125          //{
+ 126          //  unsigned char i;
+ 127          //  int Result=1;
+ 128          //  for(i=0;i<Y;i++)
+ 129          //  {
+ 130          //    Result*=X;
+ 131          //  }
+ 132          //  return Result;
+ 133          //}
+ 134          
+ 135          ///**
+ 136          //  * @brief  在LCD1602指定位置开始显示所给数字
+ 137          //  * @param  Line 起始行位置，范围：1~2
+ 138          //  * @param  Column 起始列位置，范围：1~16
+ 139          //  * @param  Number 要显示的数字，范围：0~65535
+ 140          //  * @param  Length 要显示数字的长度，范围：1~5
+ 141          //  * @retval 无
+ 142          //  */
+ 143          //void LCD_ShowNum(unsigned char Line,unsigned char Column,unsigned int Number,unsigned char Length)
+ 144          //{
+ 145          //  unsigned char i;
+ 146          //  LCD_SetCursor(Line,Column);
+ 147          //  for(i=Length;i>0;i--)
+ 148          //  {
+ 149          //    LCD_WriteData(Number/LCD_Pow(10,i-1)%10+'0');
+ 150          //  }
+ 151          //}
+ 152          
+ 153          ///**
+ 154          //  * @brief  在LCD1602指定位置开始以有符号十进制显示所给数字
+ 155          //  * @param  Line 起始行位置，范围：1~2
+ 156          //  * @param  Column 起始列位置，范围：1~16
+ 157          //  * @param  Number 要显示的数字，范围：-32768~32767
+ 158          //  * @param  Length 要显示数字的长度，范围：1~5
+ 159          //  * @retval 无
+ 160          //  */
+ 161          //void LCD_ShowSignedNum(unsigned char Line,unsigned char Column,int Number,unsigned char Length)
+ 162          //{
+ 163          //  unsigned char i;
+ 164          //  unsigned int Number1;
+ 165          //  LCD_SetCursor(Line,Column);
+ 166          //  if(Number>=0)
+ 167          //  {
+ 168          //    LCD_WriteData('+');
+ 169          //    Number1=Number;
+ 170          //  }
+ 171          //  else
+ 172          //  {
+ 173          //    LCD_WriteData('-');
+ 174          //    Number1=-Number;
+ 175          //  }
+ 176          //  for(i=Length;i>0;i--)
+ 177          //  {
+ 178          //    LCD_WriteData(Number1/LCD_Pow(10,i-1)%10+'0');
+C51 COMPILER V9.60.0.0   LCD1602                                                           01/13/2026 12:38:53 PAGE 4   
+
+ 179          //  }
+ 180          //}
+ 181          
+ 182          ///**
+ 183          //  * @brief  在LCD1602指定位置开始以十六进制显示所给数字
+ 184          //  * @param  Line 起始行位置，范围：1~2
+ 185          //  * @param  Column 起始列位置，范围：1~16
+ 186          //  * @param  Number 要显示的数字，范围：0~0xFFFF
+ 187          //  * @param  Length 要显示数字的长度，范围：1~4
+ 188          //  * @retval 无
+ 189          //  */
+ 190          //void LCD_ShowHexNum(unsigned char Line,unsigned char Column,unsigned int Number,unsigned char Length)
+ 191          //{
+ 192          //  unsigned char i,SingleNumber;
+ 193          //  LCD_SetCursor(Line,Column);
+ 194          //  for(i=Length;i>0;i--)
+ 195          //  {
+ 196          //    SingleNumber=Number/LCD_Pow(16,i-1)%16;
+ 197          //    if(SingleNumber<10)
+ 198          //    {
+ 199          //      LCD_WriteData(SingleNumber+'0');
+ 200          //    }
+ 201          //    else
+ 202          //    {
+ 203          //      LCD_WriteData(SingleNumber-10+'A');
+ 204          //    }
+ 205          //  }
+ 206          //}
+ 207          
+ 208          ///**
+ 209          //  * @brief  在LCD1602指定位置开始以二进制显示所给数字
+ 210          //  * @param  Line 起始行位置，范围：1~2
+ 211          //  * @param  Column 起始列位置，范围：1~16
+ 212          //  * @param  Number 要显示的数字，范围：0~1111 1111 1111 1111
+ 213          //  * @param  Length 要显示数字的长度，范围：1~16
+ 214          //  * @retval 无
+ 215          //  */
+ 216          //void LCD_ShowBinNum(unsigned char Line,unsigned char Column,unsigned int Number,unsigned char Length)
+ 217          //{
+ 218          //  unsigned char i;
+ 219          //  LCD_SetCursor(Line,Column);
+ 220          //  for(i=Length;i>0;i--)
+ 221          //  {
+ 222          //    LCD_WriteData(Number/LCD_Pow(2,i-1)%2+'0');
+ 223          //  }
+ 224          //}
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   ----    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+   EDATA SIZE       =   ----    ----
+   HDATA SIZE       =   ----    ----
+   XDATA CONST SIZE =   ----    ----
+   FAR CONST SIZE   =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

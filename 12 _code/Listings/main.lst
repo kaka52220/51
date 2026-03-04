@@ -1,0 +1,249 @@
+C51 COMPILER V9.60.0.0   MAIN                                                              01/14/2026 21:13:03 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\mai
+                    -n.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <REGX52.H>
+   2          #include <REGX52.H>
+   3          
+   4          #include <onewire.H>
+   5          #include <iic.H>
+   6          #define uchar unsigned char
+   7          #define uint unsigned int
+   8          sbit K1 = P4^4;
+*** ERROR C202 IN LINE 8 OF main.c: 'P4': undefined identifier
+   9          sbit K2 = P4^2;
+*** ERROR C202 IN LINE 9 OF main.c: 'P4': undefined identifier
+  10          sbit K3 = P3^3;
+  11          sbit K4 = P3^2;
+  12          sbit L1 = P0^0;
+  13          sbit L2 = P0^1;
+  14          sbit L3 = P0^2;
+  15          sbit L4 = P0^3;
+  16          
+  17          code uchar Seg_Table[] ={0xc0,0xf9,0xa4,0xb0,0x99,0x92,0x82,0xf8,0x80,0x90,0x88,0x83,0xc6,0xa1,0x86,0x8e,0
+             -x8c}; //10A 11b 12c 13d 14e  15f 
+  18          code uchar Seg_Table_dot[] ={0x40,0x79,0x24,0x30,0x19,0x12,0x02,0x78,0x00,0x10,0x08,0x03,0x46,0x21,0x06,0x
+             -0e}; //10A 11b 12c 13d 14e  15f 
+  19          
+  20          uchar flag_S4,key_up=1,cs=25,dat,model;
+  21          uint temp,dac;
+  22          
+  23          //==================函数声明区=======================================
+  24          void hc573(uchar channel);
+  25          void Init_system();
+  26          void delay_s(uchar t);
+  27          void delay_l(uchar xms);
+  28          void Nixie(uchar loc,num);
+  29          void Nixie_dot(uchar loc,num);
+  30          void display();
+  31          void LED();
+  32          //===================================================================
+  33          void hc573(uchar channel)
+  34          {
+  35   1        switch(channel)
+  36   1        {
+  37   2          case 4: P2 = (P2 & 0x1f) | 0x80; break; //LED
+  38   2          case 5: P2 = (P2 & 0x1f) | 0xa0; break; //蜂鸣器
+  39   2          case 6: P2 = (P2 & 0x1f) | 0xc0; break; //数码管位选
+  40   2          case 7: P2 = (P2 & 0x1f) | 0xe0; break; //数码管段选
+  41   2          case 0: P2 = (P2 & 0x1f) | 0x00; break;
+  42   2        }
+  43   1      }
+  44          void delay_s(uchar t)
+  45          {
+  46   1        while(t--);
+  47   1      }
+  48          void delay_l(uchar xms)
+  49          {
+  50   1        unsigned char i, j;
+C51 COMPILER V9.60.0.0   MAIN                                                              01/14/2026 21:13:03 PAGE 2   
+
+  51   1        i = 12;
+  52   1        j = 169;
+  53   1        for(;xms>0;xms--)
+  54   1        {
+  55   2          do
+  56   2          {
+  57   3            while (--j);
+  58   3          } while (--i);
+  59   2        }
+  60   1      }
+  61          
+  62          
+  63          
+  64          
+  65          void Nixie(uchar loc,num)
+  66          {
+  67   1        hc573(0);
+  68   1        P0 = 0x01<<(loc-1);
+  69   1        hc573(6);
+  70   1        hc573(0);
+  71   1        
+  72   1        P0 = Seg_Table[num];
+  73   1        hc573(7);
+  74   1        delay_s(500);
+  75   1        P0 = 0xff;
+  76   1        hc573(0);
+  77   1        
+  78   1      }
+  79          void Nixie_dot(uchar loc,num)
+  80          {
+  81   1        hc573(0);
+  82   1        P0 = 0x01<<(loc-1);
+  83   1        hc573(6);
+  84   1        hc573(0);
+  85   1        P0 = Seg_Table_dot[num];
+  86   1        hc573(7);
+  87   1        delay_s(500);
+  88   1        P0 = 0xff;
+  89   1        hc573(0);
+  90   1      }
+  91          void Init_system()
+  92          {
+  93   1        hc573(0);
+  94   1        P0 = 0x00;
+  95   1        hc573(5);
+  96   1        hc573(0);
+  97   1        P0 = 0xff;
+  98   1        hc573(4);
+  99   1        hc573(0);
+ 100   1      }
+ 101          
+ 102          void display()
+ 103          {
+ 104   1        if(flag_S4 == 0)
+ 105   1        {
+ 106   2          Nixie(1,12);
+ 107   2          Nixie(5,temp%10000/1000);
+ 108   2          Nixie_dot(6,(temp%1000)/100);
+ 109   2          Nixie(7,(temp%100/10));
+ 110   2          Nixie(8,temp%10);
+ 111   2        }
+ 112   1        if(flag_S4 == 1)
+C51 COMPILER V9.60.0.0   MAIN                                                              01/14/2026 21:13:03 PAGE 3   
+
+ 113   1        {
+ 114   2          Nixie(1,16);
+ 115   2          Nixie(7,cs/10);
+ 116   2          Nixie(8,cs%10);
+ 117   2        }
+ 118   1        if(flag_S4 == 2)
+ 119   1        {
+ 120   2          if(model == 0)
+ 121   2          {
+ 122   3            if(temp%10000/1000*10+(temp%1000)/100> cs)
+ 123   3            {
+ 124   4              dat = 255;
+ 125   4              Nixie_dot(6,5);
+ 126   4              Nixie(7,0);
+ 127   4              Nixie(8,0);
+ 128   4            }
+ 129   3            else 
+ 130   3            {
+ 131   4              dat=0;
+ 132   4              Nixie_dot(6,0);
+ 133   4              Nixie(7,0);
+ 134   4              Nixie(8,0);
+ 135   4            }
+ 136   3            Write_PCF(dat);
+ 137   3            Nixie(1,10);
+ 138   3          }
+ 139   2          
+ 140   2          if(model == 1)
+ 141   2          {
+ 142   3            if(temp%10000/1000*10+(temp%1000)/100<20) dac = 100;
+ 143   3            if((temp%10000/1000*10+(temp%1000)/100>=20)&&(temp%10000/1000*10+(temp%1000)/100<=40)) 
+ 144   3              dac = 0.15*(temp%10000/1000*1000+(temp%1000)/100*100+temp%100/10*10+temp%10) - 200;
+ 145   3            if(temp%10000/1000*10+(temp%1000)/100>40) dac = 400;
+ 146   3            dat = dac * 51;
+ 147   3            Write_PCF(dat);
+ 148   3            Nixie(1,10);
+ 149   3            Nixie_dot(6,dac/100);
+ 150   3            Nixie(7,dac / 10 %10);
+ 151   3            Nixie(8,dac % 10);
+ 152   3          }
+ 153   2        }
+ 154   1      }
+ 155          void LED()
+ 156          {
+ 157   1        if(flag_S4==0) 
+ 158   1        {
+ 159   2          hc573(0);
+ 160   2          L2 = 0;
+ 161   2          hc573(4);
+ 162   2          hc573(0);
+ 163   2        }
+ 164   1        else 
+ 165   1        {
+ 166   2          hc573(0);
+ 167   2          L2 = 1;
+ 168   2          hc573(4);
+ 169   2          hc573(0);
+ 170   2        }
+ 171   1        if(flag_S4 == 1)
+ 172   1        {
+ 173   2          hc573(0);
+ 174   2          L3 = 0;
+C51 COMPILER V9.60.0.0   MAIN                                                              01/14/2026 21:13:03 PAGE 4   
+
+ 175   2          hc573(4);
+ 176   2          hc573(0);
+ 177   2        }
+ 178   1        else 
+ 179   1        {
+ 180   2          hc573(0);
+ 181   2          L3 = 1;
+ 182   2          hc573(4);
+ 183   2          hc573(0);
+ 184   2        }
+ 185   1        if(flag_S4 == 2)
+ 186   1        {
+ 187   2          hc573(0);
+ 188   2          L4 = 0;
+ 189   2          hc573(4);
+ 190   2          hc573(0);
+ 191   2        }
+ 192   1        else 
+ 193   1        {
+ 194   2          hc573(0);
+ 195   2          L4 = 1;
+ 196   2          hc573(4);
+ 197   2          hc573(0);
+ 198   2        }
+ 199   1        if(model == 0)
+ 200   1        {
+ 201   2          hc573(0);
+ 202   2          L1 = 0;
+ 203   2          hc573(4);
+ 204   2          hc573(0);
+ 205   2        }
+ 206   1        else
+ 207   1        {
+ 208   2          hc573(0);
+ 209   2          L1 = 1;
+ 210   2          hc573(4);
+ 211   2          hc573(0);
+ 212   2        }
+ 213   1      }
+ 214          
+ 215          void main()
+ 216          {
+ 217   1        Init_system();
+ 218   1        temp=Read_Temp();
+ 219   1        delay_l(85);
+ 220   1        while(1)
+ 221   1        {
+ 222   2          temp=Read_Temp();
+ 223   2          display();
+ 224   2          Key_Scan();
+ 225   2          LED();
+ 226   2        }
+ 227   1      }
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  2 ERROR(S)

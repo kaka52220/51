@@ -1,0 +1,206 @@
+C51 COMPILER V9.60.0.0   AT24C02                                                           02/05/2026 22:02:55 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE AT24C02
+OBJECT MODULE PLACED IN .\Objects\AT24C02.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE Drive\AT24C02.c OPTIMIZE(8,SPEED) BROWSE INCDIR(.\Drive;.\Main) DEBUG O
+                    -BJECTEXTEND PRINT(.\Listings\AT24C02.lst) TABS(2) OBJECT(.\Objects\AT24C02.obj)
+
+line level    source
+
+   1          /*  #   I2C´úÂëÆ¬¶ÎËµÃ÷
+   2            1.  ±¾ÎÄ¼þ¼ÐÖÐÌá¹©µÄÇý¶¯´úÂë¹©²ÎÈüÑ¡ÊÖÍê³É³ÌÐòÉè¼Æ²Î¿¼¡£
+   3            2.  ²ÎÈüÑ¡ÊÖ¿ÉÒÔ×ÔÐÐ±àÐ´Ïà¹Ø´úÂë»òÒÔ¸Ã´úÂëÎª»ù´¡£¬¸ù¾ÝËùÑ¡µ¥Æ¬»úÀàÐÍ¡¢ÔËÐÐËÙ¶ÈºÍÊÔÌâ
+   4              ÖÐ¶Ôµ¥Æ¬»úÊ±ÖÓÆµÂÊµÄÒªÇó£¬½øÐÐ´úÂëµ÷ÊÔºÍÐÞ¸Ä¡£
+   5          */
+   6          #include <STC15F2K60S2.H>
+   7          #include <intrins.H>
+   8          #include "AT24C02.h"
+   9          #define DELAY_TIME  10
+  10          sbit scl = P2^0;
+  11          sbit sda = P2^1;
+  12          //
+  13          static void I2C_Delay(unsigned char n)
+  14          {
+  15   1          do
+  16   1          {
+  17   2              _nop_();_nop_();_nop_();_nop_();_nop_();
+  18   2              _nop_();_nop_();_nop_();_nop_();_nop_();
+  19   2              _nop_();_nop_();_nop_();_nop_();_nop_();    
+  20   2          }
+  21   1          while(n--);       
+  22   1      }
+  23          
+  24          //
+  25          void I2CStart(void)
+  26          {
+  27   1          sda = 1;
+  28   1          scl = 1;
+  29   1        I2C_Delay(DELAY_TIME);
+  30   1          sda = 0;
+  31   1        I2C_Delay(DELAY_TIME);
+  32   1          scl = 0;    
+  33   1      }
+  34          
+  35          //
+  36          void I2CStop(void)
+  37          {
+  38   1          sda = 0;
+  39   1          scl = 1;
+  40   1        I2C_Delay(DELAY_TIME);
+  41   1          sda = 1;
+  42   1        I2C_Delay(DELAY_TIME);
+  43   1      }
+  44          
+  45          //
+  46          void I2CSendByte(unsigned char byt)
+  47          {
+  48   1          unsigned char i;
+  49   1        
+  50   1          for(i=0; i<8; i++){
+  51   2              scl = 0;
+  52   2          I2C_Delay(DELAY_TIME);
+  53   2              if(byt & 0x80){
+  54   3                  sda = 1;
+C51 COMPILER V9.60.0.0   AT24C02                                                           02/05/2026 22:02:55 PAGE 2   
+
+  55   3              }
+  56   2              else{
+  57   3                  sda = 0;
+  58   3              }
+  59   2          I2C_Delay(DELAY_TIME);
+  60   2              scl = 1;
+  61   2              byt <<= 1;
+  62   2          I2C_Delay(DELAY_TIME);
+  63   2          }
+  64   1        
+  65   1          scl = 0;  
+  66   1      }
+  67          
+  68          //
+  69          unsigned char I2CReceiveByte(void)
+  70          {
+  71   1        unsigned char da;
+  72   1        unsigned char i;
+  73   1        for(i=0;i<8;i++){   
+  74   2          scl = 1;
+  75   2          I2C_Delay(DELAY_TIME);
+  76   2          da <<= 1;
+  77   2          if(sda) 
+  78   2            da |= 0x01;
+  79   2          scl = 0;
+  80   2          I2C_Delay(DELAY_TIME);
+  81   2        }
+  82   1        return da;    
+  83   1      }
+  84          
+  85          //
+  86          unsigned char I2CWaitAck(void)
+  87          {
+  88   1        unsigned char ackbit;
+  89   1        
+  90   1          scl = 1;
+  91   1        I2C_Delay(DELAY_TIME);
+  92   1          ackbit = sda; 
+  93   1          scl = 0;
+  94   1        I2C_Delay(DELAY_TIME);
+  95   1        
+  96   1        return ackbit;
+  97   1      }
+  98          
+  99          //
+ 100          void I2CSendAck(unsigned char ackbit)
+ 101          {
+ 102   1          scl = 0;
+ 103   1          sda = ackbit; 
+ 104   1        I2C_Delay(DELAY_TIME);
+ 105   1          scl = 1;
+ 106   1        I2C_Delay(DELAY_TIME);
+ 107   1          scl = 0; 
+ 108   1        sda = 1;
+ 109   1        I2C_Delay(DELAY_TIME);
+ 110   1      }
+ 111          #ifdef AT24C02
+              /**
+                  *  @brief ÔÚAT24C02Ö¸¶¨µØÖ·Ð´ÈëÒ»¸ö×Ö½Ú
+                  *  @param Place Ö¸¶¨Ð´ÈëµØÖ·
+                  *  @param Word Ö¸¶¨Ð´ÈëµÄÊý¾Ý
+                  *  @retval 
+C51 COMPILER V9.60.0.0   AT24C02                                                           02/05/2026 22:02:55 PAGE 3   
+
+                  */ 
+              void EEPROM_W(unsigned char Place, unsigned char Word)
+              {
+                I2CStart();
+                I2CSendByte(0xa0);
+                I2CWaitAck();
+                I2CSendByte(Place);
+                I2CWaitAck();
+                I2CSendByte(Word);
+                I2CWaitAck();
+                I2CStop();
+              }
+              /**
+                  *  @brief ÔÚAT24C02Ö¸¶¨µØÖ·¶Á³öÒ»¸ö×Ö½Ú.×¢ÒâÔÚÐ´ÈëÒ»¸ö×Ö½Úºó²»ÄÜÁ¢¿Ì¶Á³ö,ÐèÒªtwr(Ô¼5ms)Ê±¼äÈÃEEPROMÄÚ²
+             -¿Ð´ÈëÊý¾Ý,Ïê¼û P7 specification 
+                  *  @param Place Ö¸¶¨¶Á³öµØÖ·
+                  *  @retval unsigned char Ö¸¶¨µØÖ·¶Á³öµÄ×Ö½Ú
+                  */ 
+              unsigned char EEPROM_R(unsigned char Place)
+              {
+                unsigned char temp;
+                I2CStart();
+                I2CSendByte(0xa0);
+                I2CWaitAck();
+                I2CSendByte(Place);
+                I2CWaitAck();
+                I2CStart();
+                I2CSendByte(0xa1);
+                I2CWaitAck();
+                temp = I2CReceiveByte();
+                I2CSendAck(1);
+                I2CStop();
+                return temp;
+              }
+              #endif
+ 151          
+ 152          #ifdef PCF8591
+ 153          /**
+ 154              *  @brief single-ended AD 
+ 155              *  @param AINChannel  AIN0 0; AIN1 1; AIN2 2; AIN3 3;
+ 156              *  @retval Adc_Value 
+ 157              */ 
+ 158          unsigned char PCF_AD(unsigned char AINChannel)
+ 159          {
+ 160   1        unsigned char Adc_Value;
+ 161   1        I2CStart();
+ 162   1        I2CSendByte(0x90);  //µØÖ·; fixed part 1001 programmable; part 000; W 0
+ 163   1        I2CWaitAck();
+ 164   1        I2CSendByte(AINChannel + 0x00);  // control Byte;0x40ÎªÔÊÐíDAC,0x00Îª²»ÔÊÐíDAC; P6 specification;
+ 165   1        I2CWaitAck();
+ 166   1        
+ 167   1        I2CStart();
+ 168   1        I2CSendByte(0x91);  // µØÖ· R 
+ 169   1        I2CWaitAck();
+ 170   1        Adc_Value = I2CReceiveByte();
+ 171   1        I2CSendAck(1);
+ 172   1        I2CStop();
+ 173   1        return Adc_Value;
+ 174   1      }
+ 175          #endif
+
+
+C51 COMPILER V9.60.0.0   AT24C02                                                           02/05/2026 22:02:55 PAGE 4   
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    231    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,263 @@
+C51 COMPILER V9.60.0.0   MAIN                                                              01/15/2026 11:20:05 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: G:\Keil5MDK\C51\BIN\C51.EXE User\main.c OMF2 OPTIMIZE(8,SPEED) BROWSE INCDIR(.\User;.\Drive) DEBUG 
+                    -PRINT(.\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <STC15F2K60S2.H>
+   2          #include "Def.h"
+   3          #include "hc573.h"
+   4          #include "LQ12864.h"
+   5          #include "intrins.h"
+   6          #include "Key.h"
+   7          #include "Seg.h"
+   8          #include "DS18B20.h"
+   9          #include "LED.h"
+  10          #include "PCF8591.h"
+  11          #define L1  P00
+  12          #define L2  P01
+  13          #define L3  P02
+  14          #define L4  P03
+  15          uchar Key_Val,Key_Down,Key_Up,Key_Old;
+  16          uchar Flag=0,Model=0;
+  17          uchar Seg_Pos=1;
+  18          uchar Seg_Buf[] = {0,16,16,16,16,16,16,16,16};//第一位无效
+  19          uchar Seg_Buf_point[] = {0,0,0,0,0,0,0,0,0};//第一位无效
+  20          unsigned int seg_slow=0,key_slow=0,temp;
+  21          unsigned long x_Show,x;
+  22          uchar Time =50,Value = 25;
+  23          void Delay500ms(void) //@12.000MHz
+  24          {
+  25   1        unsigned char data i, j, k;
+  26   1      
+  27   1        _nop_();
+  28   1        i = 4;
+  29   1        j = 205;
+  30   1        k = 187;
+  31   1        do
+  32   1        {
+  33   2          do
+  34   2          {
+  35   3            while (--k);
+  36   3          } while (--j);
+  37   2        } while (--i);
+  38   1      }
+  39          
+  40          //定时器初始化
+  41          void Timer0_Init(void)    //1毫秒@12.000MHz
+  42          {
+  43   1        //AUXR &= 0x7F;     //定时器时钟12T模式
+  44   1        TMOD &= 0xF0;     //设置定时器模式
+  45   1        TMOD |= 0x01;
+  46   1        TL0 = 0x18;       //设置定时初始值
+  47   1        TH0 = 0xFC;       //设置定时初始值
+  48   1        TF0 = 0;        //清除TF0标志
+  49   1        TR0 = 1;        //定时器0开始计时
+  50   1        ET0 = 1;//打开
+  51   1        EA = 1;//开始计时
+  52   1      }
+  53          void Key_Prc(void)
+  54          {
+C51 COMPILER V9.60.0.0   MAIN                                                              01/15/2026 11:20:05 PAGE 2   
+
+  55   1        if(key_slow) return;
+  56   1          key_slow = 1;
+  57   1          Key_Val = Key_Read();
+  58   1          Key_Down = Key_Val & (Key_Val ^ Key_Old);
+  59   1          Key_Up  = ~Key_Val & (Key_Val ^ Key_Old); 
+  60   1          Key_Old = Key_Val;
+  61   1        switch(Key_Down)
+  62   1        {
+  63   2          case 4: Flag = (Flag +1) % 3;break;
+  64   2          case 5: Model = (Model +1) % 2;break;
+  65   2        }
+  66   1        if(Flag == 1 && Key_Down == 8) { Value--;}
+  67   1        if(Flag == 1 && Key_Down == 9) { Value++;}
+  68   1      }
+  69          
+  70          void diaplay(void)
+  71          {
+  72   1        if(Flag == 0)
+  73   1        { 
+  74   2          temp= Read_Temp();
+  75   2          Seg_Buf[1] = 12;
+  76   2          Seg_Buf[2] = 16;
+  77   2          Seg_Buf[3] = 16;
+  78   2          Seg_Buf[4] = 16;
+  79   2          Seg_Buf[5] = temp/1000%10 ;
+  80   2          Seg_Buf[6] = temp/100%10 ;
+  81   2          Seg_Buf_point[6] = 1;
+  82   2          Seg_Buf[7] = temp/10%10 ;
+  83   2          Seg_Buf[8] = temp/1%10 ;
+  84   2        }
+  85   1        if(Flag == 1)
+  86   1        { 
+  87   2          Seg_Buf[1] = 17;
+  88   2          Seg_Buf[2] = 16;
+  89   2          Seg_Buf[3] = 16;
+  90   2          Seg_Buf[4] = 16;
+  91   2          Seg_Buf[5] = 16;
+  92   2          Seg_Buf[6] = 16 ;
+  93   2          Seg_Buf_point[6] =0;
+  94   2          Seg_Buf[7] = Value/10%10 ;
+  95   2          Seg_Buf[8] = Value/1%10 ;
+  96   2        }
+  97   1        if(Flag == 2)
+  98   1        {
+  99   2          temp= Read_Temp();
+ 100   2            if(Model == 0)//模式1 
+ 101   2          {    
+ 102   3            if ((temp/1000%10)*10+temp/100%10 < Value)    x = 0 ; 
+ 103   3            else 
+ 104   3          x = 255; 
+ 105   3          PCF8591_Write(x);
+ 106   3          }   
+ 107   2        if(Model == 1)//模式2
+ 108   2          { 
+ 109   3            if ((temp/1000%10)*10+temp/100%10 <= 20)        x = 51 ;    
+ 110   3            else if ((temp/1000%10)*10+temp/100%10 >= 40)  x = 204; 
+ 111   3            else 
+ 112   3              x = (unsigned long)(153.0/20*(float)temp/100-102);
+ 113   3            PCF8591_Write(x);
+ 114   3          }
+ 115   2          x_Show = (x*500)/255;
+ 116   2          Seg_Buf[1] = 10;
+C51 COMPILER V9.60.0.0   MAIN                                                              01/15/2026 11:20:05 PAGE 3   
+
+ 117   2          Seg_Buf[2] = 16;
+ 118   2          Seg_Buf[3] = 16;
+ 119   2          Seg_Buf[4] = 16;
+ 120   2          Seg_Buf[5] = 16;
+ 121   2          Seg_Buf[6] =x_Show/100%10;
+ 122   2          Seg_Buf_point[6] =1;
+ 123   2          Seg_Buf[7] = x_Show/10%10 ;
+ 124   2          Seg_Buf[8] = x_Show/1%10 ;
+ 125   2        }
+ 126   1      }
+ 127          void seg_proc(void)
+ 128          {
+ 129   1        if(seg_slow) return;
+ 130   1          seg_slow = 1;
+ 131   1        diaplay();
+ 132   1      }
+ 133          void Sys_Init(void)
+ 134          {
+ 135   1        hc573(0);
+ 136   1        P0 = 0xff;
+ 137   1        hc573(4);
+ 138   1        hc573(0);
+ 139   1      }
+ 140          void LED()
+ 141          {
+ 142   1        Sys_Init();
+ 143   1        if(Flag==0) 
+ 144   1        {
+ 145   2          hc573(0);
+ 146   2          L2 = 0;
+ 147   2          hc573(4);
+ 148   2          hc573(0);
+ 149   2        }
+ 150   1        else 
+ 151   1        {
+ 152   2          hc573(0);
+ 153   2          L2 = 1;
+ 154   2          hc573(4);
+ 155   2          hc573(0);
+ 156   2        }
+ 157   1        if(Flag == 1)
+ 158   1        {
+ 159   2          hc573(0);
+ 160   2          L3 = 0;
+ 161   2          hc573(4);
+ 162   2          hc573(0);
+ 163   2        }
+ 164   1        else 
+ 165   1        {
+ 166   2          hc573(0);
+ 167   2          L3 = 1;
+ 168   2          hc573(4);
+ 169   2          hc573(0);
+ 170   2        }
+ 171   1        if(Flag == 2)
+ 172   1        {
+ 173   2          hc573(0);
+ 174   2          L4 = 0;
+ 175   2          hc573(4);
+ 176   2          hc573(0);
+ 177   2        }
+ 178   1        else 
+C51 COMPILER V9.60.0.0   MAIN                                                              01/15/2026 11:20:05 PAGE 4   
+
+ 179   1        {
+ 180   2          hc573(0);
+ 181   2          L4 = 1;
+ 182   2          hc573(4);
+ 183   2          hc573(0);
+ 184   2        }
+ 185   1        if(Model == 0)
+ 186   1        {
+ 187   2          hc573(0);
+ 188   2          L1 = 0;
+ 189   2          hc573(4);
+ 190   2          hc573(0);
+ 191   2        }
+ 192   1        else
+ 193   1        {
+ 194   2          hc573(0);
+ 195   2          L1 = 1;
+ 196   2          hc573(4);
+ 197   2          hc573(0);
+ 198   2        }
+ 199   1      }
+ 200          void Timer0Server() interrupt 1
+ 201          {
+ 202   1        TL0 = 0x18;       //设置定时初始值
+ 203   1        TH0 = 0xFC;       //设置定时初始值
+ 204   1        if(++key_slow ==5 ) key_slow=0;//键盘减速
+ 205   1        if(++Seg_Pos ==9 ) Seg_Pos=1;//显示1~5共5位数
+ 206   1        if(++seg_slow == 300 ) seg_slow=0;//数码管减速
+ 207   1        Nixie(Seg_Pos,Seg_Buf[Seg_Pos],Seg_Buf_point[Seg_Pos]);
+ 208   1        LED();
+ 209   1      }
+ 210          void main()
+ 211          {
+ 212   1        Sys_Init();
+ 213   1        Timer0_Init();
+ 214   1        temp= Read_Temp();
+ 215   1        Delay500ms();
+ 216   1      //  hc573(4);
+ 217   1      //  P0 = 0xff;
+ 218   1      //  hc573(0);
+ 219   1        //PCF8591_Write(102); 
+ 220   1        while(1)
+ 221   1        {
+ 222   2            Key_Prc();
+ 223   2            seg_proc();
+ 224   2          //  LED();
+ 225   2        
+ 226   2          } 
+ 227   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =   1901    ----
+   CONSTANT SIZE    =   4120    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     41      31
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+   EDATA SIZE       =   ----    ----
+   HDATA SIZE       =   ----    ----
+   XDATA CONST SIZE =   ----    ----
+C51 COMPILER V9.60.0.0   MAIN                                                              01/15/2026 11:20:05 PAGE 5   
+
+   FAR CONST SIZE   =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
